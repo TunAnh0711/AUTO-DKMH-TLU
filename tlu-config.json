@@ -1,0 +1,18 @@
+{
+  "mode": "test",
+  "port": 3000,
+  "targetBaseUrl": "https://sinhvien1.tlu.edu.vn",
+  "auth": {
+    "bearerToken": "",
+    "cookie": ""
+  },
+  "endpoints": {
+    "student": "/education/api/student/getstudentbylogin",
+    "semesterInfo": "/education/api/semester/semester_info",
+    "semestersAll": "/education/api/semester/getwithfullsub",
+    "courses": "/education/api/cs_reg_mongo/findByPeriod",
+    "registered": "/education/api/StudentCourseSubject/studentLoginUser",
+    "register": "/education/api/cs_reg_mongo/add-register",
+    "unregister": "/education/api/cs_reg_mongo/remove-register"
+  }
+}
