@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tool Đăng Ký Học Phần TLU - Đại Học Thủy Lợi</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Boot Splash Animation -->
+  <div id="boot-screen" class="boot-screen" aria-label="Đang khởi động hệ thống">
+    <div class="boot-stripe-top"></div>
+    <div class="boot-center">
+      <div class="boot-logo-wrap">
+        <img src="assets/tlu-logo.png" alt="Logo Đại học Thủy Lợi" class="boot-logo" />
+      </div>
+      <div class="boot-subtitle">HỆ THỐNG HỖ TRỢ ĐĂNG KÝ HỌC PHẦN TỰ ĐỘNG</div>
+      <div class="boot-progress-track">
+        <div id="boot-progress-bar" class="boot-progress-bar"></div>
+      </div>
+      <div id="boot-status" class="boot-status">Đang khởi tạo kết nối tới cổng TLU...</div>
+      <div class="boot-credit">
+        <span class="credit-dot"></span>
+        <span>Credit • Made by <a href="https://github.com/TunAnh0711" target="_blank" rel="noopener noreferrer" class="credit-link"><strong>@TunAnh0711</strong></a></span>
+      </div>
+    </div>
+    <div class="boot-stripe-bottom"></div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="header-left">
+        <img src="assets/tlu-logo.png" alt="Logo Đại học Thủy Lợi" class="tlu-logo-img" />
+        <div class="brand-text-group">
+          <h1 class="brand-title">Tool Đăng Ký Học Phần TLU</h1>
+          <div class="brand-sub">Cổng hỗ trợ sinh viên • Trường Đại Học Thủy Lợi (1959)</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <a href="https://github.com/TunAnh0711" target="_blank" rel="noopener noreferrer" class="credit-pill">Made by <strong>@TunAnh0711</strong></a>
+        <span id="mode-badge" class="mode-badge" title="Bấm để chuyển nhanh giữa Mode Test và Mode Proxy">MODE: TEST</span>
+        <button id="btn-open-config" class="btn btn-outline btn-sm">⚙ Cấu hình API / Token</button>
+      </div>
+    </header>
+
+    <!-- Dashed Info Box -->
+    <section class="portal-info-box">
+      <div>Trang đăng ký môn học: <a id="info-portal" href="https://sinhvien1.tlu.edu.vn" target="_blank" rel="noreferrer">sinhvien1.tlu.edu.vn</a></div>
+      <div>
+        Học kỳ:
+        <select id="select-semester" class="form-select-inline"></select>
+      </div>
+      <div>
+        Đợt đăng ký:
+        <select id="select-period" class="form-select-inline"></select>
+      </div>
+      <div>Sinh viên: <span id="info-student" class="info-val">--</span></div>
+    </section>
+
+    <!-- Action Bar -->
+    <div class="action-bar">
+      <button id="btn-back" class="btn btn-tlu-blue btn-sm">« Quay trở lại</button>
+      <div class="reload-row">
+        <p class="notice-text">
+          <strong>Lưu ý:</strong> Nếu <strong>Danh sách lớp học phần có thể đăng ký</strong> ở thời điểm hiện tại CHƯA được cập nhật mới nhất thì hãy ấn vào nút <strong>"Tải lại danh sách Lớp học"</strong> để làm mới danh sách Lớp học.
+        </p>
+        <button id="btn-reload-courses" class="btn btn-tlu-red">Tải lại danh sách Lớp học</button>
+      </div>
+    </div>
+
+    <!-- Mode Selector -->
+    <section class="mode-section">
+      <div class="section-label">Chọn các môn học / lớp học mà bạn muốn đăng ký:</div>
+      <div class="radio-group">
+        <label class="radio-item">
+          <input type="radio" name="inputMode" value="table" checked />
+          <span>Chọn từng Môn học / Lớp học từ bảng</span>
+        </label>
+        <label class="radio-item">
+          <input type="radio" name="inputMode" value="quick" />
+          <span>Nhập nhanh Danh sách Lớp học</span>
+        </label>
+      </div>
+      <button id="btn-toggle-available" class="btn btn-tlu-blue btn-sm">Ẩn bảng này</button>
+    </section>
+
+    <!-- Quick Input Panel -->
+    <section id="quick-input-panel" class="card-panel tlu-panel-border hidden">
+      <div class="panel-header-center">Nhập nhanh Danh sách Lớp học (mỗi dòng 1 mã lớp hoặc tên lớp)</div>
+      <div class="quick-input-body">
+        <textarea id="quick-class-input" rows="5" placeholder="Ví dụ:&#10;261011_CSE105_11&#10;BR111_002"></textarea>
+        <div class="quick-actions">
+          <button id="btn-quick-add" class="btn btn-tlu-blue">Thêm tất cả vào danh sách chuẩn bị đăng ký</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Available Courses Dual-Pane -->
+    <section id="available-panel" class="card-panel tlu-panel-border">
+      <div class="panel-header-center">
+        Danh sách lớp học phần có thể đăng ký | Dữ liệu được lấy vào lúc <span id="fetched-time" class="time-highlight">--:--:--</span>
+      </div>
+      <div class="dual-pane">
+        <!-- Left: Subjects -->
+        <div class="pane-left">
+          <h2 class="pane-title">Danh sách Môn học</h2>
+          <div class="sub-hint">Có thể nhập tên Môn học để tìm kiếm...</div>
+          <input id="subject-search" type="text" class="form-input" placeholder="Tìm kiếm..." />
+          <ul id="subject-list" class="subject-list"></ul>
+        </div>
+
+        <!-- Right: Classes -->
+        <div class="pane-right">
+          <h2 class="pane-title">Danh sách lớp học</h2>
+          <div class="table-controls">
+            <label>Hiển thị
+              <select id="avail-page-size" class="form-select-sm">
+                <option value="10" selected>10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="9999">Tất cả</option>
+              </select>
+              hàng
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr class="header-row">
+                  <th style="width:48px">STT</th>
+                  <th style="width:82px">Chọn</th>
+                  <th>Tên lớp</th>
+                  <th style="width:120px">Sĩ số</th>
+                  <th style="width:36%">Lịch học</th>
+                </tr>
+                <tr class="filter-row">
+                  <th></th>
+                  <th></th>
+                  <th><input id="avail-filter-name" type="text" class="filter-input" placeholder="Tìm Tên lớp" /></th>
+                  <th><input id="avail-filter-size" type="text" class="filter-input" placeholder="Tìm Sĩ số" /></th>
+                  <th><input id="avail-filter-schedule" type="text" class="filter-input" placeholder="Tìm Lịch học" /></th>
+                </tr>
+              </thead>
+              <tbody id="avail-tbody"></tbody>
+            </table>
+          </div>
+          <div id="avail-pagination" class="pagination-bar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Selected Classes Section -->
+    <section class="selected-section">
+      <div class="section-label">Các lớp học mà bạn đã chọn để CHUẨN BỊ ĐĂNG KÝ sẽ hiện ở đây:</div>
+      <button id="btn-toggle-selected" class="btn btn-tlu-blue btn-sm">Ẩn bảng này</button>
+
+      <div id="selected-panel" class="card-panel">
+        <h2 class="pane-title">Danh sách lớp học đã chọn</h2>
+        <div class="table-controls">
+          <label>Hiển thị
+            <select id="sel-page-size" class="form-select-sm">
+              <option value="10" selected>10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+            </select>
+            hàng
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr class="header-row">
+                <th style="width:48px">STT</th>
+                <th style="width:82px">Chọn</th>
+                <th>Tên lớp</th>
+                <th style="width:120px">Sĩ số</th>
+                <th style="width:36%">Lịch học</th>
+              </tr>
+              <tr class="filter-row">
+                <th></th>
+                <th></th>
+                <th><input id="sel-filter-name" type="text" class="filter-input" placeholder="Tìm Tên lớp" /></th>
+                <th><input id="sel-filter-size" type="text" class="filter-input" placeholder="Tìm Sĩ số" /></th>
+                <th><input id="sel-filter-schedule" type="text" class="filter-input" placeholder="Tìm Lịch học" /></th>
+              </tr>
+            </thead>
+            <tbody id="sel-tbody"></tbody>
+          </table>
+        </div>
+        <div id="sel-pagination" class="pagination-bar"></div>
+      </div>
+    </section>
+
+    <!-- Registration Config & Submit -->
+    <section class="config-section">
+      <div class="section-label">Cấu hình đăng ký:</div>
+      <div class="config-checks">
+        <label class="check-item">
+          <input id="chk-clear-error-cache" type="checkbox" checked />
+          <span>Mỗi lần ấn nút "Submit" thì sẽ tự xóa hết tất cả <span class="link-blue">Bộ nhớ đệm</span> của những Môn học đã đăng ký mà nhận được thông báo lỗi (nếu có)</span>
+        </label>
+        <label class="check-item">
+          <input id="chk-random-delay" type="checkbox" />
+          <span>
+            Quãng nghỉ giữa mỗi lần gửi Request đăng ký vào Môn học sẽ ngẫu nhiên trong khoảng từ
+            <input id="delay-min" type="number" min="0" step="0.5" value="0" class="num-box" /> (X) giây đến
+            <input id="delay-max" type="number" min="0" step="0.5" value="0" class="num-box" /> (Y) giây
+          </span>
+        </label>
+      </div>
+      <div class="submit-bar">
+        <div class="submit-left">
+          <button id="btn-submit" class="btn btn-tlu-submit">Submit</button>
+          <button id="btn-stop" class="btn btn-tlu-blue">⚙ Stop</button>
+        </div>
+        <button id="btn-reload-registered" class="btn btn-green">Tải lại kết quả đăng ký</button>
+      </div>
+    </section>
+
+    <!-- Result Log Section -->
+    <section id="result-section" class="result-section hidden">
+      <div class="result-header">- Result <span id="res-cycle">0</span> -</div>
+      <div class="result-arrows">↓↓</div>
+      <div id="res-banner" class="result-banner">Chưa bắt đầu gửi request</div>
+      <div class="student-meta">
+        <div>Tên của bạn: <strong id="res-name" class="text-tlu-blue">--</strong></div>
+        <div>MSSV: <strong id="res-mssv" class="text-tlu-red">--</strong></div>
+      </div>
+      <div class="req-counter">Số lượng requests: <span id="res-req-count">0</span></div>
+      <div class="total-classes">Tổng số lượng Lớp học phần: <span id="res-total-classes">0</span></div>
+      <div id="res-class-logs" class="res-class-logs"></div>
+    </section>
+
+    <!-- Registered Classes Section -->
+    <section class="registered-section">
+      <div class="section-label">
+        Lớp học phần đã đăng ký trong học kỳ này: <span id="reg-count-text" class="text-red-italic">0 môn</span>
+      </div>
+      <button id="btn-toggle-registered" class="btn btn-green btn-sm">Ẩn bảng này</button>
+
+      <div id="registered-panel" class="card-panel">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr class="header-row">
+                <th style="width:48px">STT</th>
+                <th style="width:130px">Thao tác</th>
+                <th style="width:150px">Mã lớp</th>
+                <th>Tên lớp</th>
+                <th style="width:100px">Sĩ số</th>
+                <th style="width:32%">Lịch học</th>
+              </tr>
+            </thead>
+            <tbody id="reg-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer Credit -->
+    <footer class="app-footer">
+      <div class="footer-stripe"></div>
+      <div class="footer-content">
+        <span>Tool Đăng Ký Học Phần TLU • Trường Đại Học Thủy Lợi (1959)</span>
+        <span class="footer-credit">Credit: Made by <a href="https://github.com/TunAnh0711" target="_blank" rel="noopener noreferrer" class="credit-link"><strong>@TunAnh0711</strong></a></span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Config Modal -->
+  <div id="config-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Cấu hình kết nối API TLU</h3>
+        <button id="btn-close-config" class="modal-close">×</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label">Chế độ hoạt động</label>
+        <select id="cfg-mode" class="form-input">
+          <option value="test">Mode Test (Ẩn danh: Môn A, Giáo viên A, Lớp A...)</option>
+          <option value="proxy">Mode Proxy (Cổng thật sinhvien1.tlu.edu.vn)</option>
+        </select>
+
+        <label class="field-label">Target Base URL</label>
+        <input id="cfg-base-url" type="text" class="form-input" value="https://sinhvien1.tlu.edu.vn" />
+
+        <label class="field-label">Bearer Token (nếu dùng Proxy)</label>
+        <textarea id="cfg-token" rows="2" class="form-input" placeholder="Dán access_token từ DevTools Network của sinhvien1.tlu.edu.vn..."></textarea>
+
+        <label class="field-label">Cookie (tùy chọn)</label>
+        <input id="cfg-cookie" type="text" class="form-input" placeholder="JSESSIONID=..." />
+
+        <div class="endpoints-grid">
+          <div>
+            <label class="field-label">Endpoint Sinh viên</label>
+            <input id="cfg-ep-student" type="text" class="form-input" />
+          </div>
+          <div>
+            <label class="field-label">Endpoint Học kỳ hiện tại</label>
+            <input id="cfg-ep-seminfo" type="text" class="form-input" />
+          </div>
+          <div>
+            <label class="field-label">Endpoint Tất cả học kỳ</label>
+            <input id="cfg-ep-semsall" type="text" class="form-input" />
+          </div>
+          <div>
+            <label class="field-label">Endpoint Danh sách lớp</label>
+            <input id="cfg-ep-courses" type="text" class="form-input" />
+          </div>
+          <div>
+            <label class="field-label">Endpoint Đã đăng ký</label>
+            <input id="cfg-ep-registered" type="text" class="form-input" />
+          </div>
+          <div>
+            <label class="field-label">Endpoint Đăng ký</label>
+            <input id="cfg-ep-register" type="text" class="form-input" />
+          </div>
+          <div>
+            <label class="field-label">Endpoint Hủy lớp</label>
+            <input id="cfg-ep-unregister" type="text" class="form-input" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-save-config" class="btn btn-tlu-blue">Lưu cấu hình</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="api-client.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
